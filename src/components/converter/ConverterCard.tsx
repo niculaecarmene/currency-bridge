@@ -77,40 +77,28 @@ export default function ConverterCard() {
   }, []);
 
   // Save currency selections to localStorage when they change
-  // Also set lastEditedField so the amount stays the same when currency changes
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CURRENCY_A, currencyA);
-      // When currencyA changes, mark it as last edited to keep its amount
-      if (amountA) {
-        setLastEditedField('a');
-      }
     }
-  }, [currencyA, isLoading, amountA]);
+  }, [currencyA, isLoading]);
 
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CURRENCY_B, currencyB);
-      // When currencyB changes, mark it as last edited to keep its amount
-      if (amountB) {
-        setLastEditedField('b');
-      }
     }
-  }, [currencyB, isLoading, amountB]);
-
-  // Track previous crypto to detect changes
-  const [prevCrypto, setPrevCrypto] = useState<string>(crypto);
+  }, [currencyB, isLoading]);
 
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CRYPTO, crypto);
-      // When crypto changes, mark it as last edited to keep its amount
-      if (amountCrypto && crypto !== prevCrypto) {
-        setLastEditedField('crypto');
-        setPrevCrypto(crypto);
-      }
     }
-  }, [crypto, isLoading, amountCrypto, prevCrypto]);
+  }, [crypto, isLoading]);
+
+  // Track previous values to detect what changed
+  const [prevCurrencyA, setPrevCurrencyA] = useState(currencyA);
+  const [prevCurrencyB, setPrevCurrencyB] = useState(currencyB);
+  const [prevCryptoState, setPrevCryptoState] = useState(crypto);
 
   // Fetch exchange rates when currencies change
   useEffect(() => {
@@ -126,25 +114,19 @@ export default function ConverterCard() {
         setRates(fetchedRates);
         setLastUpdated(new Date());
 
-        // Recalculate conversions with new rates based on last edited field
-        // Priority: use the most recent fiat amount as source of truth
-        if (lastEditedField === 'a' && amountA) {
-          const numA = parseFloat(amountA);
-          if (!isNaN(numA) && numA > 0) {
-            const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
-            const convertedCrypto = convertCurrency(numA, currencyA, crypto, fetchedRates);
-            setAmountB(formatAmount(convertedB, false));
-            setAmountCrypto(formatAmount(convertedCrypto, true));
-          }
-        } else if (lastEditedField === 'b' && amountB) {
-          const numB = parseFloat(amountB);
-          if (!isNaN(numB) && numB > 0) {
-            const convertedA = convertCurrency(numB, currencyB, currencyA, fetchedRates);
-            const convertedCrypto = convertCurrency(numB, currencyB, crypto, fetchedRates);
-            setAmountA(formatAmount(convertedA, false));
-            setAmountCrypto(formatAmount(convertedCrypto, true));
-          }
-        } else if (lastEditedField === 'crypto' && amountCrypto) {
+        // Detect which currency changed to decide conversion direction
+        const currencyAChanged = currencyA !== prevCurrencyA;
+        const currencyBChanged = currencyB !== prevCurrencyB;
+        const cryptoChanged = crypto !== prevCryptoState;
+
+        // Update previous values
+        setPrevCurrencyA(currencyA);
+        setPrevCurrencyB(currencyB);
+        setPrevCryptoState(crypto);
+
+        // Recalculate based on what changed
+        if (cryptoChanged && amountCrypto) {
+          // OPTION A: Keep crypto amount same, recalculate fiats
           const numCrypto = parseFloat(amountCrypto);
           if (!isNaN(numCrypto) && numCrypto > 0) {
             const convertedA = convertCurrency(numCrypto, crypto, currencyA, fetchedRates);
@@ -152,8 +134,26 @@ export default function ConverterCard() {
             setAmountA(formatAmount(convertedA, false));
             setAmountB(formatAmount(convertedB, false));
           }
+        } else if (currencyAChanged && amountA) {
+          // Keep amountA same, recalculate B and crypto
+          const numA = parseFloat(amountA);
+          if (!isNaN(numA) && numA > 0) {
+            const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
+            const convertedCrypto = convertCurrency(numA, currencyA, crypto, fetchedRates);
+            setAmountB(formatAmount(convertedB, false));
+            setAmountCrypto(formatAmount(convertedCrypto, true));
+          }
+        } else if (currencyBChanged && amountB) {
+          // Keep amountB same, recalculate A and crypto
+          const numB = parseFloat(amountB);
+          if (!isNaN(numB) && numB > 0) {
+            const convertedA = convertCurrency(numB, currencyB, currencyA, fetchedRates);
+            const convertedCrypto = convertCurrency(numB, currencyB, crypto, fetchedRates);
+            setAmountA(formatAmount(convertedA, false));
+            setAmountCrypto(formatAmount(convertedCrypto, true));
+          }
         } else if (amountA) {
-          // Fallback: if no field was edited yet, use amountA as default
+          // Fallback: use amountA
           const numA = parseFloat(amountA);
           if (!isNaN(numA) && numA > 0) {
             const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
@@ -171,7 +171,7 @@ export default function ConverterCard() {
     };
 
     loadRates();
-  }, [currencyA, currencyB, crypto, isLoading]);
+  }, [currencyA, currencyB, crypto, isLoading, amountA, amountB, amountCrypto, prevCurrencyA, prevCurrencyB, prevCryptoState]);
 
   // Real-time conversion when amounts change
   useEffect(() => {
