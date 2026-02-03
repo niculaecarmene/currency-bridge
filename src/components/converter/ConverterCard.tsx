@@ -171,7 +171,7 @@ export default function ConverterCard() {
     };
 
     loadRates();
-  }, [currencyA, currencyB, crypto, isLoading, amountA, amountB, amountCrypto, prevCurrencyA, prevCurrencyB, prevCryptoState]);
+  }, [currencyA, currencyB, crypto, isLoading]);
 
   // Real-time conversion when amounts change
   useEffect(() => {
