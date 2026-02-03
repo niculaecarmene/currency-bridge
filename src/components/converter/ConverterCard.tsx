@@ -275,16 +275,46 @@ export default function ConverterCard() {
     setAmountCrypto(value);
   };
 
+  const handleRefreshRates = async () => {
+    setIsLoadingRates(true);
+    setError(null);
+    try {
+      const fetchedRates = await fetchExchangeRates(currencyA, true); // Force refresh
+      setRates(fetchedRates);
+      setLastUpdated(new Date());
+
+      // Recalculate based on last edited field
+      if (lastEditedField === 'a' && amountA) {
+        const numA = parseFloat(amountA);
+        if (!isNaN(numA) && numA > 0) {
+          const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
+          const convertedCrypto = convertCurrency(numA, currencyA, crypto, fetchedRates);
+          setAmountB(formatAmount(convertedB, false));
+          setAmountCrypto(formatAmount(convertedCrypto, true));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to refresh rates:', err);
+      setError('Failed to refresh rates. Please try again.');
+    } finally {
+      setIsLoadingRates(false);
+    }
+  };
+
   return (
     <div className="w-full max-w-md mx-auto">
-      <div className="bg-white rounded-2xl shadow-lg p-6 space-y-6">
+      <article
+        className="bg-white rounded-2xl shadow-lg p-6 space-y-6 animate-fade-in"
+        role="main"
+        aria-label="Currency converter"
+      >
         {/* Header */}
-        <div className="text-center">
+        <header className="text-center">
           <h1 className="text-2xl font-bold text-gray-900">Currency Bridge</h1>
           <p className="text-sm text-gray-600 mt-1">
             Convert between currencies and crypto
           </p>
-        </div>
+        </header>
 
         {/* Loading State */}
         {isLoading && (
@@ -362,24 +392,53 @@ export default function ConverterCard() {
 
         {/* Error Message */}
         {error && (
-          <div className="text-center text-xs text-orange-600 bg-orange-50 py-2 px-3 rounded">
+          <div
+            className="text-center text-xs text-orange-600 bg-orange-50 py-2 px-3 rounded animate-fade-in"
+            role="alert"
+            aria-live="polite"
+          >
             {error}
           </div>
         )}
 
-        {/* Last Updated */}
-        <div className="text-center text-xs text-gray-500 pt-2">
-          {isLoadingRates ? (
-            <span>Updating rates...</span>
-          ) : lastUpdated ? (
-            <span>Last updated: {lastUpdated.toLocaleTimeString()}</span>
-          ) : (
-            <span>Last updated: --</span>
+        {/* Last Updated & Refresh */}
+        <footer className="flex items-center justify-center gap-3 pt-2 text-xs text-gray-500">
+          <div>
+            {isLoadingRates ? (
+              <span className="animate-pulse-slow">Updating rates...</span>
+            ) : lastUpdated ? (
+              <span>Last updated: {lastUpdated.toLocaleTimeString()}</span>
+            ) : (
+              <span>Last updated: --</span>
+            )}
+          </div>
+          {!isLoadingRates && (
+            <button
+              onClick={handleRefreshRates}
+              className="text-blue-600 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded p-1 transition-colors"
+              aria-label="Refresh exchange rates"
+              title="Refresh rates"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+            </button>
           )}
-        </div>
+        </footer>
           </>
         )}
-      </div>
+      </article>
     </div>
   );
 }

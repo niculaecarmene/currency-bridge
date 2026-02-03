@@ -9,6 +9,7 @@ interface AmountInputProps {
   id: string;
   placeholder?: string;
   disabled?: boolean;
+  ariaDescribedBy?: string;
 }
 
 export default function AmountInput({
@@ -18,6 +19,7 @@ export default function AmountInput({
   id,
   placeholder = '0.00',
   disabled = false,
+  ariaDescribedBy,
 }: AmountInputProps) {
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
@@ -44,12 +46,15 @@ export default function AmountInput({
         type="text"
         inputMode="decimal"
         id={id}
+        name={id}
         value={value}
         onChange={handleChange}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full px-4 py-3 text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all"
+        autoComplete="off"
         aria-label={label}
+        aria-describedby={ariaDescribedBy}
+        className="w-full px-4 py-3 text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all hover:border-gray-400 disabled:hover:border-gray-300"
       />
     </div>
   );

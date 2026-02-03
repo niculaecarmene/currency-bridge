@@ -33,11 +33,12 @@ export default function CurrencySelector({
       <div className="relative">
         <select
           id={id}
+          name={id}
           value={selected}
           onChange={handleChange}
           disabled={disabled}
-          className="w-full px-4 py-3 pr-10 text-base font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all"
-          aria-label={label}
+          className="w-full px-4 py-3 pr-10 text-base font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all hover:border-gray-400 disabled:hover:border-gray-300"
+          aria-label={`${label}: ${selectedCurrency?.name || selected}`}
         >
           {currencies.map((currency) => (
             <option key={currency.code} value={currency.code}>
