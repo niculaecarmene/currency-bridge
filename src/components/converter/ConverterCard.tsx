@@ -1,13 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AmountInput from '@/components/ui/AmountInput';
 import CurrencySelector from '@/components/ui/CurrencySelector';
 import SwapButton from '@/components/ui/SwapButton';
 import { CURRENCIES } from '@/lib/constants/currencies';
 import { CRYPTOCURRENCIES } from '@/lib/constants/cryptocurrencies';
+import { detectUserCurrency } from '@/lib/geolocation/detector';
+
+const STORAGE_KEYS = {
+  CURRENCY_A: 'currencyBridge_currencyA',
+  CURRENCY_B: 'currencyBridge_currencyB',
+  CRYPTO: 'currencyBridge_crypto',
+};
 
 export default function ConverterCard() {
+  // Loading state
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
   // Amount state
   const [amountA, setAmountA] = useState<string>('100');
   const [amountB, setAmountB] = useState<string>('495');
@@ -17,6 +27,62 @@ export default function ConverterCard() {
   const [currencyA, setCurrencyA] = useState<string>('EUR');
   const [currencyB, setCurrencyB] = useState<string>('RON');
   const [crypto, setCrypto] = useState<string>('BTC');
+
+  // Detect user's currency on mount
+  useEffect(() => {
+    const initializeCurrencies = async () => {
+      try {
+        // Check localStorage for cached preferences
+        const cachedCurrencyA = localStorage.getItem(STORAGE_KEYS.CURRENCY_A);
+        const cachedCurrencyB = localStorage.getItem(STORAGE_KEYS.CURRENCY_B);
+        const cachedCrypto = localStorage.getItem(STORAGE_KEYS.CRYPTO);
+
+        if (cachedCurrencyA && cachedCurrencyB && cachedCrypto) {
+          // Use cached preferences
+          setCurrencyA(cachedCurrencyA);
+          setCurrencyB(cachedCurrencyB);
+          setCrypto(cachedCrypto);
+        } else {
+          // Detect currency from location
+          const detected = await detectUserCurrency();
+          setCurrencyA(detected.currencyA);
+          setCurrencyB(detected.currencyB);
+          setCrypto(detected.crypto);
+
+          // Save to localStorage
+          localStorage.setItem(STORAGE_KEYS.CURRENCY_A, detected.currencyA);
+          localStorage.setItem(STORAGE_KEYS.CURRENCY_B, detected.currencyB);
+          localStorage.setItem(STORAGE_KEYS.CRYPTO, detected.crypto);
+        }
+      } catch (error) {
+        console.error('Failed to initialize currencies:', error);
+        // Fallback to defaults already set in state
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeCurrencies();
+  }, []);
+
+  // Save currency selections to localStorage when they change
+  useEffect(() => {
+    if (!isLoading) {
+      localStorage.setItem(STORAGE_KEYS.CURRENCY_A, currencyA);
+    }
+  }, [currencyA, isLoading]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      localStorage.setItem(STORAGE_KEYS.CURRENCY_B, currencyB);
+    }
+  }, [currencyB, isLoading]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      localStorage.setItem(STORAGE_KEYS.CRYPTO, crypto);
+    }
+  }, [crypto, isLoading]);
 
   const handleSwap = () => {
     // Swap Currency A and Currency B
@@ -54,6 +120,18 @@ export default function ConverterCard() {
             Convert between currencies and crypto
           </p>
         </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center py-4">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p className="text-sm text-gray-600 mt-2">Detecting your location...</p>
+          </div>
+        )}
+
+        {/* Main Content */}
+        {!isLoading && (
+          <>
 
         {/* Currency A */}
         <div className="space-y-3">
@@ -121,6 +199,8 @@ export default function ConverterCard() {
         <div className="text-center text-xs text-gray-500 pt-2">
           Last updated: --
         </div>
+          </>
+        )}
       </div>
     </div>
   );
