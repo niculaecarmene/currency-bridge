@@ -77,22 +77,31 @@ export default function ConverterCard() {
   }, []);
 
   // Save currency selections to localStorage when they change
+  // Also set lastEditedField so the amount stays the same when currency changes
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CURRENCY_A, currencyA);
+      // When currencyA changes, mark it as last edited to keep its amount
+      if (amountA) {
+        setLastEditedField('a');
+      }
     }
-  }, [currencyA, isLoading]);
+  }, [currencyA, isLoading, amountA]);
 
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CURRENCY_B, currencyB);
+      // When currencyB changes, mark it as last edited to keep its amount
+      if (amountB) {
+        setLastEditedField('b');
+      }
     }
-  }, [currencyB, isLoading]);
+  }, [currencyB, isLoading, amountB]);
 
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CRYPTO, crypto);
-      // When crypto changes, mark crypto as last edited so conversions recalculate from crypto amount
+      // When crypto changes, mark it as last edited to keep its amount
       if (amountCrypto) {
         setLastEditedField('crypto');
       }
