@@ -2,23 +2,31 @@
 
 import { useState } from 'react';
 import AmountInput from '@/components/ui/AmountInput';
-import CurrencyDisplay from '@/components/ui/CurrencyDisplay';
+import CurrencySelector from '@/components/ui/CurrencySelector';
 import SwapButton from '@/components/ui/SwapButton';
+import { CURRENCIES } from '@/lib/constants/currencies';
+import { CRYPTOCURRENCIES } from '@/lib/constants/cryptocurrencies';
 
 export default function ConverterCard() {
-  // Temporary state for Step 2 - will be enhanced in later steps
+  // Amount state
   const [amountA, setAmountA] = useState<string>('100');
   const [amountB, setAmountB] = useState<string>('495');
   const [amountCrypto, setAmountCrypto] = useState<string>('0.0017');
 
-  // Placeholder values - will be dynamic in Step 3
-  const currencyA = { code: 'EUR', flag: '🇪🇺', type: 'fiat' as const };
-  const currencyB = { code: 'RON', flag: '🇷🇴', type: 'fiat' as const };
-  const crypto = { code: 'BTC', symbol: '₿', type: 'crypto' as const };
+  // Currency selection state
+  const [currencyA, setCurrencyA] = useState<string>('EUR');
+  const [currencyB, setCurrencyB] = useState<string>('RON');
+  const [crypto, setCrypto] = useState<string>('BTC');
 
   const handleSwap = () => {
-    // Swap logic will be implemented in later steps
-    console.log('Swap currencies');
+    // Swap Currency A and Currency B
+    const tempCurrency = currencyA;
+    const tempAmount = amountA;
+
+    setCurrencyA(currencyB);
+    setCurrencyB(tempCurrency);
+    setAmountA(amountB);
+    setAmountB(tempAmount);
   };
 
   const handleAmountAChange = (value: string) => {
@@ -48,23 +56,21 @@ export default function ConverterCard() {
         </div>
 
         {/* Currency A */}
-        <div className="space-y-2">
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <AmountInput
-                id="amount-a"
-                label="Amount"
-                value={amountA}
-                onChange={handleAmountAChange}
-                placeholder="0.00"
-              />
-            </div>
-            <CurrencyDisplay
-              code={currencyA.code}
-              flag={currencyA.flag}
-              type={currencyA.type}
-            />
-          </div>
+        <div className="space-y-3">
+          <AmountInput
+            id="amount-a"
+            label="Amount"
+            value={amountA}
+            onChange={handleAmountAChange}
+            placeholder="0.00"
+          />
+          <CurrencySelector
+            id="currency-a"
+            label="Currency"
+            currencies={CURRENCIES}
+            selected={currencyA}
+            onChange={setCurrencyA}
+          />
         </div>
 
         {/* Swap Button */}
@@ -73,46 +79,42 @@ export default function ConverterCard() {
         </div>
 
         {/* Currency B */}
-        <div className="space-y-2">
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <AmountInput
-                id="amount-b"
-                label="Amount"
-                value={amountB}
-                onChange={handleAmountBChange}
-                placeholder="0.00"
-              />
-            </div>
-            <CurrencyDisplay
-              code={currencyB.code}
-              flag={currencyB.flag}
-              type={currencyB.type}
-            />
-          </div>
+        <div className="space-y-3">
+          <AmountInput
+            id="amount-b"
+            label="Amount"
+            value={amountB}
+            onChange={handleAmountBChange}
+            placeholder="0.00"
+          />
+          <CurrencySelector
+            id="currency-b"
+            label="Currency"
+            currencies={CURRENCIES}
+            selected={currencyB}
+            onChange={setCurrencyB}
+          />
         </div>
 
         {/* Divider */}
         <div className="border-t border-gray-200"></div>
 
         {/* Crypto */}
-        <div className="space-y-2">
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
-              <AmountInput
-                id="amount-crypto"
-                label="Crypto Amount"
-                value={amountCrypto}
-                onChange={handleAmountCryptoChange}
-                placeholder="0.00000000"
-              />
-            </div>
-            <CurrencyDisplay
-              code={crypto.code}
-              symbol={crypto.symbol}
-              type={crypto.type}
-            />
-          </div>
+        <div className="space-y-3">
+          <AmountInput
+            id="amount-crypto"
+            label="Crypto Amount"
+            value={amountCrypto}
+            onChange={handleAmountCryptoChange}
+            placeholder="0.00000000"
+          />
+          <CurrencySelector
+            id="crypto"
+            label="Cryptocurrency"
+            currencies={CRYPTOCURRENCIES}
+            selected={crypto}
+            onChange={setCrypto}
+          />
         </div>
 
         {/* Last Updated */}
