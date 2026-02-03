@@ -98,15 +98,19 @@ export default function ConverterCard() {
     }
   }, [currencyB, isLoading, amountB]);
 
+  // Track previous crypto to detect changes
+  const [prevCrypto, setPrevCrypto] = useState<string>(crypto);
+
   useEffect(() => {
     if (!isLoading) {
       localStorage.setItem(STORAGE_KEYS.CRYPTO, crypto);
       // When crypto changes, mark it as last edited to keep its amount
-      if (amountCrypto) {
+      if (amountCrypto && crypto !== prevCrypto) {
         setLastEditedField('crypto');
+        setPrevCrypto(crypto);
       }
     }
-  }, [crypto, isLoading, amountCrypto]);
+  }, [crypto, isLoading, amountCrypto, prevCrypto]);
 
   // Fetch exchange rates when currencies change
   useEffect(() => {
@@ -121,16 +125,6 @@ export default function ConverterCard() {
         const fetchedRates = await fetchExchangeRates(currencyA);
         setRates(fetchedRates);
         setLastUpdated(new Date());
-
-        console.log('Recalculating after rate fetch:', {
-          lastEditedField,
-          amountA,
-          amountB,
-          amountCrypto,
-          currencyA,
-          currencyB,
-          crypto
-        });
 
         // Recalculate conversions with new rates based on last edited field
         // Priority: use the most recent fiat amount as source of truth
