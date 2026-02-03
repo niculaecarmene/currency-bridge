@@ -7,6 +7,8 @@ import SwapButton from '@/components/ui/SwapButton';
 import { CURRENCIES } from '@/lib/constants/currencies';
 import { CRYPTOCURRENCIES } from '@/lib/constants/cryptocurrencies';
 import { detectUserCurrency } from '@/lib/geolocation/detector';
+import { fetchExchangeRates, convertCurrency, formatAmount } from '@/lib/api/rates-client';
+import { ExchangeRates } from '@/types/currency';
 
 const STORAGE_KEYS = {
   CURRENCY_A: 'currencyBridge_currencyA',
@@ -17,16 +19,25 @@ const STORAGE_KEYS = {
 export default function ConverterCard() {
   // Loading state
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoadingRates, setIsLoadingRates] = useState<boolean>(false);
 
   // Amount state
   const [amountA, setAmountA] = useState<string>('100');
-  const [amountB, setAmountB] = useState<string>('495');
-  const [amountCrypto, setAmountCrypto] = useState<string>('0.0017');
+  const [amountB, setAmountB] = useState<string>('');
+  const [amountCrypto, setAmountCrypto] = useState<string>('');
 
   // Currency selection state
   const [currencyA, setCurrencyA] = useState<string>('EUR');
   const [currencyB, setCurrencyB] = useState<string>('RON');
   const [crypto, setCrypto] = useState<string>('BTC');
+
+  // Exchange rates state
+  const [rates, setRates] = useState<ExchangeRates | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  // Track which field was last edited to avoid circular updates
+  const [lastEditedField, setLastEditedField] = useState<'a' | 'b' | 'crypto'>('a');
 
   // Detect user's currency on mount
   useEffect(() => {
@@ -84,6 +95,106 @@ export default function ConverterCard() {
     }
   }, [crypto, isLoading]);
 
+  // Fetch exchange rates when currencies change
+  useEffect(() => {
+    if (isLoading) return;
+
+    const loadRates = async () => {
+      setIsLoadingRates(true);
+      setError(null);
+
+      try {
+        // Fetch rates with currencyA as base
+        const fetchedRates = await fetchExchangeRates(currencyA);
+        setRates(fetchedRates);
+        setLastUpdated(new Date());
+
+        // Recalculate conversions with new rates
+        if (amountA) {
+          const numA = parseFloat(amountA);
+          if (!isNaN(numA)) {
+            const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
+            const convertedCrypto = convertCurrency(numA, currencyA, crypto, fetchedRates);
+
+            setAmountB(formatAmount(convertedB, false));
+            setAmountCrypto(formatAmount(convertedCrypto, true));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch rates:', err);
+        setError('Failed to load exchange rates. Using cached data if available.');
+      } finally {
+        setIsLoadingRates(false);
+      }
+    };
+
+    loadRates();
+  }, [currencyA, currencyB, crypto, isLoading]);
+
+  // Real-time conversion when amounts change
+  useEffect(() => {
+    if (!rates || isLoadingRates) return;
+
+    const numA = parseFloat(amountA);
+    if (isNaN(numA) || numA === 0) {
+      if (lastEditedField === 'a') {
+        setAmountB('');
+        setAmountCrypto('');
+      }
+      return;
+    }
+
+    if (lastEditedField === 'a') {
+      const convertedB = convertCurrency(numA, currencyA, currencyB, rates);
+      const convertedCrypto = convertCurrency(numA, currencyA, crypto, rates);
+
+      setAmountB(formatAmount(convertedB, false));
+      setAmountCrypto(formatAmount(convertedCrypto, true));
+    }
+  }, [amountA, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
+
+  useEffect(() => {
+    if (!rates || isLoadingRates) return;
+
+    const numB = parseFloat(amountB);
+    if (isNaN(numB) || numB === 0) {
+      if (lastEditedField === 'b') {
+        setAmountA('');
+        setAmountCrypto('');
+      }
+      return;
+    }
+
+    if (lastEditedField === 'b') {
+      const convertedA = convertCurrency(numB, currencyB, currencyA, rates);
+      const convertedCrypto = convertCurrency(numB, currencyB, crypto, rates);
+
+      setAmountA(formatAmount(convertedA, false));
+      setAmountCrypto(formatAmount(convertedCrypto, true));
+    }
+  }, [amountB, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
+
+  useEffect(() => {
+    if (!rates || isLoadingRates) return;
+
+    const numCrypto = parseFloat(amountCrypto);
+    if (isNaN(numCrypto) || numCrypto === 0) {
+      if (lastEditedField === 'crypto') {
+        setAmountA('');
+        setAmountB('');
+      }
+      return;
+    }
+
+    if (lastEditedField === 'crypto') {
+      const convertedA = convertCurrency(numCrypto, crypto, currencyA, rates);
+      const convertedB = convertCurrency(numCrypto, crypto, currencyB, rates);
+
+      setAmountA(formatAmount(convertedA, false));
+      setAmountB(formatAmount(convertedB, false));
+    }
+  }, [amountCrypto, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
+
   const handleSwap = () => {
     // Swap Currency A and Currency B
     const tempCurrency = currencyA;
@@ -96,18 +207,18 @@ export default function ConverterCard() {
   };
 
   const handleAmountAChange = (value: string) => {
+    setLastEditedField('a');
     setAmountA(value);
-    // Conversion logic will be added in later steps
   };
 
   const handleAmountBChange = (value: string) => {
+    setLastEditedField('b');
     setAmountB(value);
-    // Conversion logic will be added in later steps
   };
 
   const handleAmountCryptoChange = (value: string) => {
+    setLastEditedField('crypto');
     setAmountCrypto(value);
-    // Conversion logic will be added in later steps
   };
 
   return (
@@ -195,9 +306,22 @@ export default function ConverterCard() {
           />
         </div>
 
+        {/* Error Message */}
+        {error && (
+          <div className="text-center text-xs text-orange-600 bg-orange-50 py-2 px-3 rounded">
+            {error}
+          </div>
+        )}
+
         {/* Last Updated */}
         <div className="text-center text-xs text-gray-500 pt-2">
-          Last updated: --
+          {isLoadingRates ? (
+            <span>Updating rates...</span>
+          ) : lastUpdated ? (
+            <span>Last updated: {lastUpdated.toLocaleTimeString()}</span>
+          ) : (
+            <span>Last updated: --</span>
+          )}
         </div>
           </>
         )}
