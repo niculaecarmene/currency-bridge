@@ -135,63 +135,75 @@ export default function ConverterCard() {
   useEffect(() => {
     if (!rates || isLoadingRates) return;
 
+    // Only convert if amountA has a value and this was the last edited field
+    if (lastEditedField !== 'a') return;
+
     const numA = parseFloat(amountA);
-    if (isNaN(numA) || numA === 0) {
-      if (lastEditedField === 'a') {
-        setAmountB('');
-        setAmountCrypto('');
-      }
+    if (isNaN(numA) || numA <= 0) {
+      setAmountB('');
+      setAmountCrypto('');
       return;
     }
 
-    if (lastEditedField === 'a') {
+    try {
       const convertedB = convertCurrency(numA, currencyA, currencyB, rates);
       const convertedCrypto = convertCurrency(numA, currencyA, crypto, rates);
 
       setAmountB(formatAmount(convertedB, false));
       setAmountCrypto(formatAmount(convertedCrypto, true));
+    } catch (err) {
+      console.error('Conversion error (A):', err);
+      setError('Conversion failed. Please try again.');
     }
   }, [amountA, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
 
   useEffect(() => {
     if (!rates || isLoadingRates) return;
 
+    // Only convert if amountB has a value and this was the last edited field
+    if (lastEditedField !== 'b') return;
+
     const numB = parseFloat(amountB);
-    if (isNaN(numB) || numB === 0) {
-      if (lastEditedField === 'b') {
-        setAmountA('');
-        setAmountCrypto('');
-      }
+    if (isNaN(numB) || numB <= 0) {
+      setAmountA('');
+      setAmountCrypto('');
       return;
     }
 
-    if (lastEditedField === 'b') {
+    try {
       const convertedA = convertCurrency(numB, currencyB, currencyA, rates);
       const convertedCrypto = convertCurrency(numB, currencyB, crypto, rates);
 
       setAmountA(formatAmount(convertedA, false));
       setAmountCrypto(formatAmount(convertedCrypto, true));
+    } catch (err) {
+      console.error('Conversion error (B):', err);
+      setError('Conversion failed. Please try again.');
     }
   }, [amountB, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
 
   useEffect(() => {
     if (!rates || isLoadingRates) return;
 
+    // Only convert if amountCrypto has a value and this was the last edited field
+    if (lastEditedField !== 'crypto') return;
+
     const numCrypto = parseFloat(amountCrypto);
-    if (isNaN(numCrypto) || numCrypto === 0) {
-      if (lastEditedField === 'crypto') {
-        setAmountA('');
-        setAmountB('');
-      }
+    if (isNaN(numCrypto) || numCrypto <= 0) {
+      setAmountA('');
+      setAmountB('');
       return;
     }
 
-    if (lastEditedField === 'crypto') {
+    try {
       const convertedA = convertCurrency(numCrypto, crypto, currencyA, rates);
       const convertedB = convertCurrency(numCrypto, crypto, currencyB, rates);
 
       setAmountA(formatAmount(convertedA, false));
       setAmountB(formatAmount(convertedB, false));
+    } catch (err) {
+      console.error('Conversion error (Crypto):', err);
+      setError('Conversion failed. Please try again.');
     }
   }, [amountCrypto, rates, lastEditedField, currencyA, currencyB, crypto, isLoadingRates]);
 
