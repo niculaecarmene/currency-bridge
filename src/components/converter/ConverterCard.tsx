@@ -109,15 +109,30 @@ export default function ConverterCard() {
         setRates(fetchedRates);
         setLastUpdated(new Date());
 
-        // Recalculate conversions with new rates
-        if (amountA) {
+        // Recalculate conversions with new rates based on last edited field
+        if (lastEditedField === 'a' && amountA) {
           const numA = parseFloat(amountA);
-          if (!isNaN(numA)) {
+          if (!isNaN(numA) && numA > 0) {
             const convertedB = convertCurrency(numA, currencyA, currencyB, fetchedRates);
             const convertedCrypto = convertCurrency(numA, currencyA, crypto, fetchedRates);
-
             setAmountB(formatAmount(convertedB, false));
             setAmountCrypto(formatAmount(convertedCrypto, true));
+          }
+        } else if (lastEditedField === 'b' && amountB) {
+          const numB = parseFloat(amountB);
+          if (!isNaN(numB) && numB > 0) {
+            const convertedA = convertCurrency(numB, currencyB, currencyA, fetchedRates);
+            const convertedCrypto = convertCurrency(numB, currencyB, crypto, fetchedRates);
+            setAmountA(formatAmount(convertedA, false));
+            setAmountCrypto(formatAmount(convertedCrypto, true));
+          }
+        } else if (lastEditedField === 'crypto' && amountCrypto) {
+          const numCrypto = parseFloat(amountCrypto);
+          if (!isNaN(numCrypto) && numCrypto > 0) {
+            const convertedA = convertCurrency(numCrypto, crypto, currencyA, fetchedRates);
+            const convertedB = convertCurrency(numCrypto, crypto, currencyB, fetchedRates);
+            setAmountA(formatAmount(convertedA, false));
+            setAmountB(formatAmount(convertedB, false));
           }
         }
       } catch (err) {
